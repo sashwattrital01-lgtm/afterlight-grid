@@ -51,6 +51,8 @@ Use Python 3.11, uv, numpy, pandas, scikit-learn, fastapi, uvicorn, httpx, tzdat
 
 ### Foundation and QA
 
+OpenCode supplied independent checks for the EIA extract. They verify UTC ordering, Pacific clock changes, the first day of coverage, year boundaries, explicit missing rows, fuel measurements and the net-load identity against the source manifest. Run `uv run --locked pytest tests/test_source_quality.py`.
+
 Copilot supplied the uv project, CI and independent replay checks. The integration suite recomputes three-hour rises, the weekly comparator, scenario gaps and aggregate scores from the two CSVs. Use `uv sync --locked --python 3.11` then `uv run --locked pytest`. The integration pass added the test client's HTTP dependency and grouped the verification by day so the full historical extract is scanned once.
 
 ### Interface and verification
