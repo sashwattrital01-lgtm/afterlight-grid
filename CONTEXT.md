@@ -43,6 +43,8 @@ Use Python 3.11, uv, numpy, pandas, scikit-learn, fastapi, uvicorn, httpx, tzdat
 
 ### Service
 
+**Service (feat/service, staged in work/afterlight-review):** Files `afterlight/api.py`, `tests/test_api.py`. FastAPI app `afterlight.api:app` with `GET /health` → `{status}`, `GET /api/v1/replay?start&end&capacity_mw` → `{bounds{start,end}, rows[{date,split,actual_mw,p10_mw,p50_mw,p90_mw,baseline_mw,start_hour,end_hour,gap_mw}], summary{n,mae_mw,baseline_mae_mw,coverage,exceedances,peak_mw,mean_gap_mw,worst_gap_mw,p90_misses}, capacity_mw}` (default full 2025, inclusive typed ISO `date` params, capacity 0–50000, `gap_mw=max(0,actual−capacity)`, gap mean across all filtered dates), `GET /api/v1/days/{date}` → `{date, hours[{date,hour,utc,demand_mw,solar_mw,wind_mw,net_mw}]}` sorted by UTC (blank numeric CSV cells such as the 106 raw-missing rows serialize as `null`, never 0), and `GET /api/v1/evidence` → `{source, metrics}` from the JSON files. Invalid dates and reversed ranges → 422, empty/unmatched replay ranges → 400 (empty backtest file → 404), unavailable, malformed or schema-invalid CSV/JSON → 503 with generic detail (no exception text or filesystem paths); paths are module-relative (`BASE_DIR/data/…`) and hourly CSV reads are mtime/size-keyed LRU-cached. Commands in the project root: `uv run --locked ruff format afterlight/api.py tests/test_api.py`, `uv run --locked ruff check afterlight/api.py tests/test_api.py`, `uv run --locked pytest -q tests/test_api.py` (26 passed).
+
 ### Analysis
 
 - **Branch:** `feat/eia-ingestion`

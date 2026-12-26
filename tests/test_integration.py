@@ -3,8 +3,9 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from afterlight.api import app
 from fastapi.testclient import TestClient
+
+from afterlight.api import app
 
 ROOT = Path(__file__).resolve().parents[1]
 HOURLY_COLUMNS = ["date", "hour", "utc", "demand_mw", "solar_mw", "wind_mw", "net_mw"]
