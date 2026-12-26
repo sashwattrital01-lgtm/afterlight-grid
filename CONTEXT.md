@@ -20,11 +20,34 @@ Use Python 3.11, uv, numpy, pandas, scikit-learn, fastapi, uvicorn, httpx, tzdat
 
 ### Data
 
+- **Branch:** `feat/eia-ingestion`
+- **Files:** `afterlight/ingest.py`, `data/hourly.csv` (2.44 MB), `data/source.json`, `tests/test_ingest.py`
+- **Commands:**
+  - `uv run --no-project --python 3.11 --with pandas --with tzdata python -m afterlight.ingest` (downloads/caches raw CSVs into ignored `data/raw/`; supports `--offline`, `--refresh`, `--retries`, `--timeout`)
+  - `uv run --no-project --python 3.11 --with pandas --with tzdata --with pytest python -m pytest tests/test_ingest.py -v`
+  - `uv run --no-project --python 3.11 --with ruff ruff check afterlight/ingest.py tests/test_ingest.py`
+- **Schema:** Exact columns `date,hour,utc,demand_mw,solar_mw,wind_mw,net_mw`; 43,823 rows spanning Pacific dates `2021-01-01` through `2025-12-31` (`2021-01-01T09:00:00Z` to `2026-01-01T07:00:00Z`), sorted strictly ascending by `utc`, `hour` 0–23 local Pacific end instant derived from UTC (`America/Los_Angeles`). Zero local-vs-UTC mismatches across all 43,824 raw CISO rows; `max_net_identity_error_mw = 0.0`.
+- **Schema shift & field choices:** EIA changed BALANCE CSV headers starting `EIA930_BALANCE_2024_Jul_Dec.csv` (44 → 65 columns, splitting Solar/Wind into *without* and *with* Integrated Battery Storage; carried into `2025_Jan_Jun` and `2025_Jul_Dec`). CISO has 0 non-null observations in the `with Integrated Battery Storage` columns across 2024H2–2025H2; ingestion sums `without` + `with` with `min_count=1` (preserving NaN when both missing). Raw reported `Demand (MW)` and unadjusted Solar/Wind are kept verbatim (no EIA `(Imputed)`/`(Adjusted)` substitution; avoids EIA's typo `'Solar witho Integrated Battery Storage (Adjusted)'`). Nighttime negative solar (16,877 rows) and Jan 2021 negative wind (2 rows: `-22 MW`, `-29 MW`) are preserved as measured.
+- **Coverage, gaps & exclusions:** 0 UTC timestamp gaps; 106 raw-missing rows (0.242%) retained as blank numeric cells (no silent interpolation): single-hour gaps in 2021 (5), 2022 (3), 2023 (2), plus 48h block `2024-11-01`–`2024-11-02` (`2024-11-03T07:00:00Z` = `2024-11-03` hour 0), 24h block `2025-03-08` (through `2025-03-09` hour 0), and 24h block `2025-11-01` (through `2025-11-02` hour 0). `2024-11-02` is also missing in EIA `(Adjusted)`. Boundary exclusion: 1 row `2026-01-01T08:00:00Z` (Pacific `2026-01-01` hour 0, EIA Data Date `12/31/2025` Hour Number 24) excluded and documented in `data/source.json`. DST days verified: spring-forward 23h (hour 2 absent), fall-back 25h (hour 1 repeated with distinct UTC timestamps). Complete 14–22 Pacific target dates: 2021=365, 2022=365, 2023=364, 2024=364, 2025=363 (total 1,821).
+- **Tests & lint:** 6/6 unit tests passing offline in `tests/test_ingest.py`; `ruff check` clean.
+- **Limitations:** `2021-01-01` lacks hour-ending 0 (present in 2020H2, outside 2021–2025). Raw bulk CSVs (~440 MB) stay ignored under `data/raw/`. EIA six-month archives are historical extracts that may contain post-hoc revisions.
+
 ### Model
 
 ### Service
 
 ### Analysis
+
+- **Branch:** `feat/eia-ingestion`
+- **Files:** `afterlight/eda.py`, `docs/analysis.md`, `tests/test_eda.py`
+- **Commands:**
+  - `uv run --no-project --python 3.11 --with pandas --with tzdata python -m afterlight.eda`
+  - `uv run --no-project --python 3.11 --with pandas --with tzdata --with pytest python -m pytest tests/test_eda.py -v`
+  - `uv run --no-project --python 3.11 --with ruff ruff check afterlight/eda.py tests/test_eda.py`
+- **Methodology & test-set independence:** Reads `data/hourly.csv` and `data/source.json`. Computes evening 3-hour ramp `max_{h=17..22}(net[h] - net[h-3])` on complete 14–22 Pacific dates (earliest tie-break). Distributional, seasonal, weekday, peak-hour, hypothetical MW-limit exceedance, bootstrap 95% CI, and calendar `D-7` persistence diagnostics are computed on **2021–2023 (training, n=1,094)** with a separate **2024 (validation, n=364)** snapshot. For **2025 (test)**, only data integrity, DST structure, missing dates (`2025-03-08`, `2025-11-01`), and target-completeness counts (`363/365`) are reported so model selection remains independent of the test period.
+- **Key findings (training 2021–2023):** Mean ramp 12,159 MW (p50 12,547 MW, p90 15,267 MW, p95 16,031 MW, max 19,057 MW on `2023-10-07`). Annual mean rose from 11,304 MW (2021) to 12,912 MW (2023) alongside rising peak solar (9,700 → 10,913 MW). Fall (p90 16,394 MW) and Spring (median 13,130 MW) show the steepest ramps; weekends exceed weekdays on average (12,603 vs 11,980 MW). Modal peak end hour is 19:00 Pacific (37.7%). Strict calendar `D-7` persistence achieves MAE 2,317 MW on 2021–2023 (n=1,086 matched, 8 missing lag) and 2,455 MW on 2024 (n=355 matched, 9 missing lag).
+- **Tests & lint:** 5/5 unit tests passing offline in `tests/test_eda.py` (including a sentinel test proving 2025 target ramps never appear in `docs/analysis.md`); `ruff check` clean.
+- **Limitations:** Behind-the-meter rooftop solar is outside EIA-930 accounting; six-month extracts may carry revisions (pseudo-out-of-sample); i.i.d. bootstrap CIs understate uncertainty under serial/seasonal autocorrelation; rapid solar/battery buildout creates non-stationarity across years; hypothetical MW/3h limits are sensitivity assumptions only.
 
 ### Foundation and QA
 
