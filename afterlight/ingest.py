@@ -168,7 +168,9 @@ def download_file(
             if attempt < retries:
                 time.sleep(backoff_seconds * (2 ** (attempt - 1)))
 
-    raise RuntimeError(f"Failed to download {url} after {retries} attempts: {last_error}") from last_error
+    raise RuntimeError(
+        f"Failed to download {url} after {retries} attempts: {last_error}"
+    ) from last_error
 
 
 def ensure_raw_files(
@@ -308,11 +310,7 @@ def parse_balance_file(
     }
 
     # Check if the file carries EIA's known adjusted-header typos.
-    header_anomalies = [
-        col
-        for col in header
-        if "witho Integrated" in col or "  (Adjusted)" in col
-    ]
+    header_anomalies = [col for col in header if "witho Integrated" in col or "  (Adjusted)" in col]
 
     meta: dict[str, Any] = {
         "filename": path.name,
@@ -489,25 +487,31 @@ def build_hourly_dataset(
 
     # Validate exact arithmetic identity on every non-null row.
     valid_mask = output_df[["demand_mw", "solar_mw", "wind_mw", "net_mw"]].notna().all(axis=1)
-    max_arith_err = float(
-        (
-            output_df.loc[valid_mask, "net_mw"]
-            - (
-                output_df.loc[valid_mask, "demand_mw"]
-                - output_df.loc[valid_mask, "solar_mw"]
-                - output_df.loc[valid_mask, "wind_mw"]
+    max_arith_err = (
+        float(
+            (
+                output_df.loc[valid_mask, "net_mw"]
+                - (
+                    output_df.loc[valid_mask, "demand_mw"]
+                    - output_df.loc[valid_mask, "solar_mw"]
+                    - output_df.loc[valid_mask, "wind_mw"]
+                )
             )
+            .abs()
+            .max()
         )
-        .abs()
-        .max()
-    ) if valid_mask.any() else 0.0
+        if valid_mask.any()
+        else 0.0
+    )
     if max_arith_err != 0.0:
         raise ValueError(f"Net load identity violation: max abs error = {max_arith_err}")
 
     day_counts = output_df.groupby("date").size().sort_index()
     non_24_days = {str(d): int(c) for d, c in day_counts[day_counts != 24].items()}
 
-    missing_any = int(output_df[["demand_mw", "solar_mw", "wind_mw", "net_mw"]].isna().any(axis=1).sum())
+    missing_any = int(
+        output_df[["demand_mw", "solar_mw", "wind_mw", "net_mw"]].isna().any(axis=1).sum()
+    )
     neg_demand = int((output_df["demand_mw"] < 0).sum())
     neg_solar = int((output_df["solar_mw"] < 0).sum())
     neg_wind = int((output_df["wind_mw"] < 0).sum())
@@ -515,11 +519,15 @@ def build_hourly_dataset(
     # Aggregate raw-vs-adjusted stats across all files.
     agg_raw_vs_adj = {
         metric: {
-            "imputed_non_null": sum(s["raw_vs_adjusted"][metric].get("imputed_non_null", 0) for s in sources),
+            "imputed_non_null": sum(
+                s["raw_vs_adjusted"][metric].get("imputed_non_null", 0) for s in sources
+            ),
             "raw_differs_from_adjusted": sum(
                 s["raw_vs_adjusted"][metric].get("raw_differs_from_adjusted", 0) for s in sources
             ),
-            "adjusted_missing": sum(s["raw_vs_adjusted"][metric].get("adjusted_missing", 0) for s in sources),
+            "adjusted_missing": sum(
+                s["raw_vs_adjusted"][metric].get("adjusted_missing", 0) for s in sources
+            ),
         }
         for metric in ("demand", "solar", "wind")
     }
@@ -618,6 +626,7 @@ def build_hourly_dataset(
 
 def _format_mw_series(series: pd.Series) -> pd.Series:
     """Format MW series as exact integers where possible, empty string for NaN."""
+
     def _fmt(val: Any) -> str:
         if pd.isna(val):
             return ""

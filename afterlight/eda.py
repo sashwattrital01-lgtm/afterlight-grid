@@ -87,7 +87,11 @@ def compute_daily_ramps(hourly: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFram
             continue
         if len(evening) != len(required_set):
             excluded_rows.append(
-                {"date": str(date_str), "reason": "duplicate_evening_hour", "detail": str(len(evening))}
+                {
+                    "date": str(date_str),
+                    "reason": "duplicate_evening_hour",
+                    "detail": str(len(evening)),
+                }
             )
             continue
         if evening["net_mw"].isna().any():
@@ -162,7 +166,9 @@ def summarize_missingness(hourly: pd.DataFrame) -> dict[str, Any]:
             }
         )
 
-    expected_hours = int((utc_dt.max() - utc_dt.min()) / pd.Timedelta(hours=1)) + 1 if len(hourly) else 0
+    expected_hours = (
+        int((utc_dt.max() - utc_dt.min()) / pd.Timedelta(hours=1)) + 1 if len(hourly) else 0
+    )
     return {
         "total_rows": len(hourly),
         "expected_hourly_slots": expected_hours,
@@ -298,9 +304,7 @@ def compute_analysis(
     }
 
     # Peak end-hour distribution (2021-2023 training only)
-    end_hour_counts = {
-        int(h): int((train_df["end_hour"] == h).sum()) for h in RAMP_END_HOURS
-    }
+    end_hour_counts = {int(h): int((train_df["end_hour"] == h).sum()) for h in RAMP_END_HOURS}
 
     # Hypothetical limit exceedances (2021-2023 training only)
     exceedances = []
@@ -325,7 +329,18 @@ def compute_analysis(
     # Top 5 steepest observed training days (2021-2023 only)
     top_days = (
         train_df.sort_values("ramp_mw", ascending=False)
-        .head(5)[["date", "weekday", "season", "ramp_mw", "start_hour", "end_hour", "peak_demand_14_22_mw", "peak_solar_14_22_mw"]]
+        .head(5)[
+            [
+                "date",
+                "weekday",
+                "season",
+                "ramp_mw",
+                "start_hour",
+                "end_hour",
+                "peak_demand_14_22_mw",
+                "peak_solar_14_22_mw",
+            ]
+        ]
         .to_dict(orient="records")
     )
 
@@ -419,13 +434,19 @@ def render_markdown(results: dict[str, Any]) -> str:
         "",
         "## 1. Data coverage, schema shift, and missingness (2021–2025)",
         "",
-        (f"- **Hourly records in `data/hourly.csv`:** {miss['total_rows']:,} rows across "
-        f"{miss['total_dates']:,} Pacific dates (`utc` timestamp gaps: {miss['utc_timestamp_gaps']})."),
-        (f"- **Missing raw MW rows (preserved blank, never interpolated):** "
-        f"{miss['missing_value_rows']:,} ({100.0 * miss['missing_value_rows'] / miss['total_rows']:.3f}%)."),
-        (f"- **Valid complete 14–22 Pacific target dates:** {dc['total_valid_days']:,} total "
-        f"(train 2021–2023: {dc['train_valid_days']:,}, validation 2024: {dc['validation_valid_days']:,}, "
-        f"test 2025: {dc['test_valid_days']:,}); excluded incomplete dates: {dc['total_excluded_days']}."),
+        (
+            f"- **Hourly records in `data/hourly.csv`:** {miss['total_rows']:,} rows across "
+            f"{miss['total_dates']:,} Pacific dates (`utc` timestamp gaps: {miss['utc_timestamp_gaps']})."
+        ),
+        (
+            f"- **Missing raw MW rows (preserved blank, never interpolated):** "
+            f"{miss['missing_value_rows']:,} ({100.0 * miss['missing_value_rows'] / miss['total_rows']:.3f}%)."
+        ),
+        (
+            f"- **Valid complete 14–22 Pacific target dates:** {dc['total_valid_days']:,} total "
+            f"(train 2021–2023: {dc['train_valid_days']:,}, validation 2024: {dc['validation_valid_days']:,}, "
+            f"test 2025: {dc['test_valid_days']:,}); excluded incomplete dates: {dc['total_excluded_days']}."
+        ),
         "- **DST non-24-hour dates:** "
         + ", ".join(f"`{d}` ({c}h)" for d, c in miss["non_24_hour_days"].items())
         + ".",
@@ -449,38 +470,54 @@ def render_markdown(results: dict[str, Any]) -> str:
         [
             "",
             "Key raw-data findings:",
-            ("- **Schema change in mid-2024 (carried into 2025):** Beginning with "
-            "`EIA930_BALANCE_2024_Jul_Dec.csv`, EIA expanded the header from 44 to 65 columns and "
-            "split Solar/Wind into *without* and *with* Integrated Battery Storage. For CISO, the "
-            "`with Integrated Battery Storage` columns contain 0 non-null observations across "
-            "2024H2–2025H2."),
-            ("- **Major missing blocks:** Three 24–48 hour blocks occur in `2024-11-01`–`2024-11-02` "
-            "(48h), `2025-03-08` (24h), and `2025-11-01` (24h). Note that `2024-11-02` is missing "
-            "even in EIA's `(Adjusted)` column; `2024-11-01`, `2025-03-08`, and `2025-11-01` are "
-            "populated only in EIA's `(Imputed)`/`(Adjusted)` columns, which ingestion deliberately "
-            "excludes to preserve measured values."),
-            ("- **Boundary exclusion:** `EIA930_BALANCE_2025_Jul_Dec.csv` ends with "
-            "`2026-01-01T08:00:00Z` (Pacific `2026-01-01` hour-ending 0, corresponding to EIA Data "
-            "Date `12/31/2025`, Hour Number `24`), excluded from `data/hourly.csv` and recorded in "
-            "`data/source.json`."),
-            ("- **Negative reported generation:** Nighttime solar readings are frequently negative "
-            "(station auxiliary load); two Jan 2021 wind readings are `-22 MW` and `-29 MW`. "
-            "Raw measurements are retained verbatim."),
+            (
+                "- **Schema change in mid-2024 (carried into 2025):** Beginning with "
+                "`EIA930_BALANCE_2024_Jul_Dec.csv`, EIA expanded the header from 44 to 65 columns and "
+                "split Solar/Wind into *without* and *with* Integrated Battery Storage. For CISO, the "
+                "`with Integrated Battery Storage` columns contain 0 non-null observations across "
+                "2024H2–2025H2."
+            ),
+            (
+                "- **Major missing blocks:** Three 24–48 hour blocks occur in `2024-11-01`–`2024-11-02` "
+                "(48h), `2025-03-08` (24h), and `2025-11-01` (24h). Note that `2024-11-02` is missing "
+                "even in EIA's `(Adjusted)` column; `2024-11-01`, `2025-03-08`, and `2025-11-01` are "
+                "populated only in EIA's `(Imputed)`/`(Adjusted)` columns, which ingestion deliberately "
+                "excludes to preserve measured values."
+            ),
+            (
+                "- **Boundary exclusion:** `EIA930_BALANCE_2025_Jul_Dec.csv` ends with "
+                "`2026-01-01T08:00:00Z` (Pacific `2026-01-01` hour-ending 0, corresponding to EIA Data "
+                "Date `12/31/2025`, Hour Number `24`), excluded from `data/hourly.csv` and recorded in "
+                "`data/source.json`."
+            ),
+            (
+                "- **Negative reported generation:** Nighttime solar readings are frequently negative "
+                "(station auxiliary load); two Jan 2021 wind readings are `-22 MW` and `-29 MW`. "
+                "Raw measurements are retained verbatim."
+            ),
             "",
             "## 2. Training-period distribution (2021–2023)",
             "",
-            (f"Across **n = {to['n']:,}** valid training days (excluding only `2023-10-31`, which is "
-            "missing raw hour-ending 14):"),
+            (
+                f"Across **n = {to['n']:,}** valid training days (excluding only `2023-10-31`, which is "
+                "missing raw hour-ending 14):"
+            ),
             "",
-            (f"- **Mean ramp:** {_fmt_mw(to['mean'])} MW (95% bootstrap CI: "
-            f"{_fmt_mw(ci['mean'][0])}–{_fmt_mw(ci['mean'][1])} MW)"),
-            (f"- **Median (p50):** {_fmt_mw(to['p50'])} MW (95% bootstrap CI: "
-            f"{_fmt_mw(ci['p50'][0])}–{_fmt_mw(ci['p50'][1])} MW); IQR: {_fmt_mw(to['iqr'])} MW "
-            f"({_fmt_mw(to['p25'])}–{_fmt_mw(to['p75'])} MW)"),
-            (f"- **Upper tail:** p90 = {_fmt_mw(to['p90'])} MW (95% CI: "
-            f"{_fmt_mw(ci['p90'][0])}–{_fmt_mw(ci['p90'][1])}), p95 = {_fmt_mw(to['p95'])} MW "
-            f"(95% CI: {_fmt_mw(ci['p95'][0])}–{_fmt_mw(ci['p95'][1])}), p99 = {_fmt_mw(to['p99'])} MW, "
-            f"max = {_fmt_mw(to['max'])} MW"),
+            (
+                f"- **Mean ramp:** {_fmt_mw(to['mean'])} MW (95% bootstrap CI: "
+                f"{_fmt_mw(ci['mean'][0])}–{_fmt_mw(ci['mean'][1])} MW)"
+            ),
+            (
+                f"- **Median (p50):** {_fmt_mw(to['p50'])} MW (95% bootstrap CI: "
+                f"{_fmt_mw(ci['p50'][0])}–{_fmt_mw(ci['p50'][1])} MW); IQR: {_fmt_mw(to['iqr'])} MW "
+                f"({_fmt_mw(to['p25'])}–{_fmt_mw(to['p75'])} MW)"
+            ),
+            (
+                f"- **Upper tail:** p90 = {_fmt_mw(to['p90'])} MW (95% CI: "
+                f"{_fmt_mw(ci['p90'][0])}–{_fmt_mw(ci['p90'][1])}), p95 = {_fmt_mw(to['p95'])} MW "
+                f"(95% CI: {_fmt_mw(ci['p95'][0])}–{_fmt_mw(ci['p95'][1])}), p99 = {_fmt_mw(to['p99'])} MW, "
+                f"max = {_fmt_mw(to['max'])} MW"
+            ),
             f"- **Range:** {_fmt_mw(to['min'])} MW to {_fmt_mw(to['max'])} MW",
             "",
             "### 2.1 Year-over-year shift within training (2021–2023)",
@@ -521,10 +558,14 @@ def render_markdown(results: dict[str, Any]) -> str:
             "",
             "### 2.3 Weekday vs. weekend comparison (2021–2023)",
             "",
-            (f"- **Weekdays (Mon–Fri, n={ww['weekday']['n']}):** mean {_fmt_mw(ww['weekday']['mean'])} MW, "
-            f"median {_fmt_mw(ww['weekday']['p50'])} MW, p90 {_fmt_mw(ww['weekday']['p90'])} MW."),
-            (f"- **Weekends (Sat–Sun, n={ww['weekend']['n']}):** mean {_fmt_mw(ww['weekend']['mean'])} MW, "
-            f"median {_fmt_mw(ww['weekend']['p50'])} MW, p90 {_fmt_mw(ww['weekend']['p90'])} MW."),
+            (
+                f"- **Weekdays (Mon–Fri, n={ww['weekday']['n']}):** mean {_fmt_mw(ww['weekday']['mean'])} MW, "
+                f"median {_fmt_mw(ww['weekday']['p50'])} MW, p90 {_fmt_mw(ww['weekday']['p90'])} MW."
+            ),
+            (
+                f"- **Weekends (Sat–Sun, n={ww['weekend']['n']}):** mean {_fmt_mw(ww['weekend']['mean'])} MW, "
+                f"median {_fmt_mw(ww['weekend']['p50'])} MW, p90 {_fmt_mw(ww['weekend']['p90'])} MW."
+            ),
             "",
             "| Weekday | n | Mean (MW) | Median (MW) | p10 (MW) | p90 (MW) | Max (MW) |",
             "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
@@ -558,8 +599,10 @@ def render_markdown(results: dict[str, Any]) -> str:
             "",
             "### 2.5 Tail statistics & hypothetical 3-hour limit gaps (2021–2023)",
             "",
-            ("Exceedance counts measure days where observed 3-hour ramp exceeded an illustrative MW "
-            "threshold—**not** blackouts, reserve violations, or costs."),
+            (
+                "Exceedance counts measure days where observed 3-hour ramp exceeded an illustrative MW "
+                "threshold—**not** blackouts, reserve violations, or costs."
+            ),
             "",
             "| Hypothetical limit (MW/3h) | Exceedance days | Share | Mean gap (all days, MW) | Worst gap (MW) |",
             "| ---: | ---: | ---: | ---: | ---: |",
@@ -595,21 +638,31 @@ def render_markdown(results: dict[str, Any]) -> str:
             "",
             "Using strict calendar-day lookup (`D − 7 days`, never row shifting across missing dates):",
             "",
-            (f"- Matched pairs: {lag_tr['n_matched']:,} / {lag_tr['n_total']:,} "
-            f"(missing lag: {lag_tr['n_missing_lag']})"),
-            (f"- MAE: {_fmt_mw(lag_tr['mae_mw'])} MW | Median |error|: {_fmt_mw(lag_tr['median_abs_err_mw'])} MW | "
-            f"p90 |error|: {_fmt_mw(lag_tr['p90_abs_err_mw'])} MW"),
-            (f"- Signed bias: {_fmt_mw(lag_tr['bias_mw'])} MW | Signed error 10–90% range: "
-            f"{_fmt_mw(lag_tr['signed_p10_mw'])} to {_fmt_mw(lag_tr['signed_p90_mw'])} MW"),
+            (
+                f"- Matched pairs: {lag_tr['n_matched']:,} / {lag_tr['n_total']:,} "
+                f"(missing lag: {lag_tr['n_missing_lag']})"
+            ),
+            (
+                f"- MAE: {_fmt_mw(lag_tr['mae_mw'])} MW | Median |error|: {_fmt_mw(lag_tr['median_abs_err_mw'])} MW | "
+                f"p90 |error|: {_fmt_mw(lag_tr['p90_abs_err_mw'])} MW"
+            ),
+            (
+                f"- Signed bias: {_fmt_mw(lag_tr['bias_mw'])} MW | Signed error 10–90% range: "
+                f"{_fmt_mw(lag_tr['signed_p10_mw'])} to {_fmt_mw(lag_tr['signed_p90_mw'])} MW"
+            ),
             "",
             "## 3. Validation snapshot (2024 — separated from training)",
             "",
             f"- **Valid days:** {va['n']} (excluded: `2024-11-01`, `2024-11-02` due to missing raw hours).",
-            (f"- **Mean:** {_fmt_mw(va['mean'])} MW | **Median:** {_fmt_mw(va['p50'])} MW | "
-            f"**p90:** {_fmt_mw(va['p90'])} MW | **Max:** {_fmt_mw(va['max'])} MW"),
-            (f"- **D−7 persistence (matched {lag_va['n_matched']}/{lag_va['n_total']}, "
-            f"missing lag: {lag_va['n_missing_lag']}):** MAE {_fmt_mw(lag_va['mae_mw'])} MW, "
-            f"signed 10–90% error {_fmt_mw(lag_va['signed_p10_mw'])} to {_fmt_mw(lag_va['signed_p90_mw'])} MW."),
+            (
+                f"- **Mean:** {_fmt_mw(va['mean'])} MW | **Median:** {_fmt_mw(va['p50'])} MW | "
+                f"**p90:** {_fmt_mw(va['p90'])} MW | **Max:** {_fmt_mw(va['max'])} MW"
+            ),
+            (
+                f"- **D−7 persistence (matched {lag_va['n_matched']}/{lag_va['n_total']}, "
+                f"missing lag: {lag_va['n_missing_lag']}):** MAE {_fmt_mw(lag_va['mae_mw'])} MW, "
+                f"signed 10–90% error {_fmt_mw(lag_va['signed_p10_mw'])} to {_fmt_mw(lag_va['signed_p90_mw'])} MW."
+            ),
             "",
             "| Season | n | Mean (MW) | Median (MW) | p90 (MW) | Max (MW) |",
             "| --- | ---: | ---: | ---: | ---: | ---: |",
@@ -635,34 +688,50 @@ def render_markdown(results: dict[str, Any]) -> str:
                 f"`{e['date']}` ({e['reason']})"
                 for e in results["test_integrity_only"]["excluded_days"]
             ),
-            ("- **DST transitions verified:** `2025-03-09` (23h, hour 2 absent), "
-            "`2025-11-02` (25h, hour 1 repeated with distinct UTC timestamps)."),
+            (
+                "- **DST transitions verified:** `2025-03-09` (23h, hour 2 absent), "
+                "`2025-11-02` (25h, hour 1 repeated with distinct UTC timestamps)."
+            ),
             "",
             "## 5. Uncertainty and limitations",
             "",
-            ("1. **Behind-the-meter (BTM) solar excluded:** EIA-930 reports grid-scale demand and "
-            "utility-scale solar/wind. Rooftop solar lowers reported `demand_mw` directly and shifts "
-            "the evening ramp without appearing in `solar_mw`."),
-            ("2. **Historical extract revisions:** Six-month EIA-930 archives can contain post-hoc "
-            "revisions. Even with the 7-calendar-day feature cutoff, this is a **pseudo-out-of-sample** "
-            "retrospective evaluation."),
-            ("3. **Non-stationarity from solar and battery buildout:** Rising utility solar capacity "
-            "between 2021 and 2024 shifts both the magnitude and the seasonal peak of 3-hour evening "
-            "ramps. A static D−7 baseline or uncalibrated training-period quantile model may "
-            "under-cover upper tails during rapid spring/summer transitions."),
-            ("4. **Uncertainty in upper tails:** Bootstrap 95% confidence intervals assume "
-            "independent days; strong serial and seasonal autocorrelation means effective sample size "
-            "is smaller, so true tail uncertainty is wider than i.i.d. CIs suggest."),
-            ("5. **Missingness and schema change:** Four major missing raw dates (`2024-11-01`, "
-            "`2024-11-02`, `2025-03-08`, `2025-11-01`) plus single-hour gaps create missing targets "
-            "and missing D−7 lags (never bridged by row-shift). The 2024H2 battery-storage column "
-            "split currently contributes 0 non-null CISO `with Integrated Battery Storage` values, "
-            "though standalone grid batteries can still alter reported `Demand (MW)`."),
-            ("6. **Boundary and DST caveats:** `2021-01-01` lacks hour-ending 0 (present in the 2020H2 "
-            "archive, outside 2021–2025), and `2026-01-01` hour-ending 0 is excluded. DST changes "
-            "affect hours 1–3 only and do not interrupt the 14–22 ramp window."),
-            ("7. **Planning assumption only:** Hypothetical MW/3h limits are sensitivity parameters; "
-            "they do not measure grid reliability, ramping reserves, or economic losses."),
+            (
+                "1. **Behind-the-meter (BTM) solar excluded:** EIA-930 reports grid-scale demand and "
+                "utility-scale solar/wind. Rooftop solar lowers reported `demand_mw` directly and shifts "
+                "the evening ramp without appearing in `solar_mw`."
+            ),
+            (
+                "2. **Historical extract revisions:** Six-month EIA-930 archives can contain post-hoc "
+                "revisions. Even with the 7-calendar-day feature cutoff, this is a **pseudo-out-of-sample** "
+                "retrospective evaluation."
+            ),
+            (
+                "3. **Non-stationarity from solar and battery buildout:** Rising utility solar capacity "
+                "between 2021 and 2024 shifts both the magnitude and the seasonal peak of 3-hour evening "
+                "ramps. A static D−7 baseline or uncalibrated training-period quantile model may "
+                "under-cover upper tails during rapid spring/summer transitions."
+            ),
+            (
+                "4. **Uncertainty in upper tails:** Bootstrap 95% confidence intervals assume "
+                "independent days; strong serial and seasonal autocorrelation means effective sample size "
+                "is smaller, so true tail uncertainty is wider than i.i.d. CIs suggest."
+            ),
+            (
+                "5. **Missingness and schema change:** Four major missing raw dates (`2024-11-01`, "
+                "`2024-11-02`, `2025-03-08`, `2025-11-01`) plus single-hour gaps create missing targets "
+                "and missing D−7 lags (never bridged by row-shift). The 2024H2 battery-storage column "
+                "split currently contributes 0 non-null CISO `with Integrated Battery Storage` values, "
+                "though standalone grid batteries can still alter reported `Demand (MW)`."
+            ),
+            (
+                "6. **Boundary and DST caveats:** `2021-01-01` lacks hour-ending 0 (present in the 2020H2 "
+                "archive, outside 2021–2025), and `2026-01-01` hour-ending 0 is excluded. DST changes "
+                "affect hours 1–3 only and do not interrupt the 14–22 ramp window."
+            ),
+            (
+                "7. **Planning assumption only:** Hypothetical MW/3h limits are sensitivity parameters; "
+                "they do not measure grid reliability, ramping reserves, or economic losses."
+            ),
             "",
         ]
     )

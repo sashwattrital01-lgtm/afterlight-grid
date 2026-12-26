@@ -51,4 +51,6 @@ Use Python 3.11, uv, numpy, pandas, scikit-learn, fastapi, uvicorn, httpx, tzdat
 
 ### Foundation and QA
 
+Copilot supplied the uv project, CI and independent replay checks. The integration suite recomputes three-hour rises, the weekly comparator, scenario gaps and aggregate scores from the two CSVs. Use `uv sync --locked --python 3.11` then `uv run --locked pytest`. The integration pass added the test client's HTTP dependency and grouped the verification by day so the full historical extract is scanned once.
+
 ### Interface and verification

@@ -84,14 +84,56 @@ def test_parse_legacy_preserves_raw_and_filters_ciso(tmp_path: Path) -> None:
         LEGACY_HEADER,
         [
             # Non-CISO row must be excluded
-            ["PJM", "01/07/2021", "15", "01/07/2021 3:00:00 PM", "01/07/2021 8:00:00 PM",
-             "99999", "", "99999", "100", "", "100", "200", "", "200"],
+            [
+                "PJM",
+                "01/07/2021",
+                "15",
+                "01/07/2021 3:00:00 PM",
+                "01/07/2021 8:00:00 PM",
+                "99999",
+                "",
+                "99999",
+                "100",
+                "",
+                "100",
+                "200",
+                "",
+                "200",
+            ],
             # Negative wind preserved; adjusted/imputed must NOT overwrite raw
-            ["CISO", "01/07/2021", "15", "01/07/2021 3:00:00 PM", "01/07/2021 11:00:00 PM",
-             "25000", "", "25000", "3000", "", "3000", "-22", "98", "98"],
+            [
+                "CISO",
+                "01/07/2021",
+                "15",
+                "01/07/2021 3:00:00 PM",
+                "01/07/2021 11:00:00 PM",
+                "25000",
+                "",
+                "25000",
+                "3000",
+                "",
+                "3000",
+                "-22",
+                "98",
+                "98",
+            ],
             # Missing raw row stays NaN even though Imputed/Adjusted are populated
-            ["CISO", "01/07/2021", "16", "01/07/2021 4:00:00 PM", "01/08/2021 12:00:00 AM",
-             "", "26000", "26000", "", "1500", "1500", "", "400", "400"],
+            [
+                "CISO",
+                "01/07/2021",
+                "16",
+                "01/07/2021 4:00:00 PM",
+                "01/08/2021 12:00:00 AM",
+                "",
+                "26000",
+                "26000",
+                "",
+                "1500",
+                "1500",
+                "",
+                "400",
+                "400",
+            ],
         ],
     )
     df, meta = ingest.parse_balance_file(p, url="https://example.test/legacy.csv", cache_hit=True)
@@ -120,14 +162,68 @@ def test_parse_split_schema_combines_battery_columns_and_preserves_nan(tmp_path:
         SPLIT_HEADER,
         [
             # Both without and with present
-            ["CISO", "02/01/2025", "12", "02/01/2025 12:00:00 PM", "02/01/2025 8:00:00 PM",
-             "24000", "", "24000", "10000", "250", "", "10000", "", "1500", "50", "", "1500", ""],
+            [
+                "CISO",
+                "02/01/2025",
+                "12",
+                "02/01/2025 12:00:00 PM",
+                "02/01/2025 8:00:00 PM",
+                "24000",
+                "",
+                "24000",
+                "10000",
+                "250",
+                "",
+                "10000",
+                "",
+                "1500",
+                "50",
+                "",
+                "1500",
+                "",
+            ],
             # Only without present (with blank, as in real CISO)
-            ["CISO", "02/01/2025", "13", "02/01/2025 1:00:00 PM", "02/01/2025 9:00:00 PM",
-             "23500", "", "23500", "9500", "", "", "9500", "", "1600", "", "", "1600", ""],
+            [
+                "CISO",
+                "02/01/2025",
+                "13",
+                "02/01/2025 1:00:00 PM",
+                "02/01/2025 9:00:00 PM",
+                "23500",
+                "",
+                "23500",
+                "9500",
+                "",
+                "",
+                "9500",
+                "",
+                "1600",
+                "",
+                "",
+                "1600",
+                "",
+            ],
             # Both missing -> must stay NaN (not 0)
-            ["CISO", "02/01/2025", "14", "02/01/2025 2:00:00 PM", "02/01/2025 10:00:00 PM",
-             "23000", "", "23000", "", "", "8000", "8000", "", "", "", "1400", "1400", ""],
+            [
+                "CISO",
+                "02/01/2025",
+                "14",
+                "02/01/2025 2:00:00 PM",
+                "02/01/2025 10:00:00 PM",
+                "23000",
+                "",
+                "23000",
+                "",
+                "",
+                "8000",
+                "8000",
+                "",
+                "",
+                "",
+                "1400",
+                "1400",
+                "",
+            ],
         ],
     )
     df, meta = ingest.parse_balance_file(p)
@@ -161,9 +257,15 @@ def test_dst_transitions_from_utc(tmp_path: Path) -> None:
                 str(pac.hour),
                 pac.strftime("%m/%d/%Y %I:%M:%S %p"),
                 ts.strftime("%m/%d/%Y %I:%M:%S %p"),
-                "20000", "", "20000",
-                "1000", "", "1000",
-                "500", "", "500",
+                "20000",
+                "",
+                "20000",
+                "1000",
+                "",
+                "1000",
+                "500",
+                "",
+                "500",
             ]
         )
 
@@ -189,12 +291,36 @@ def test_dst_transitions_from_utc(tmp_path: Path) -> None:
 
 def test_duplicate_handling_and_write_outputs(tmp_path: Path) -> None:
     row_a = [
-        "CISO", "06/30/2024", "23", "06/30/2024 11:00:00 PM", "07/01/2024 6:00:00 AM",
-        "25000", "", "25000", "0", "", "0", "1000", "", "1000",
+        "CISO",
+        "06/30/2024",
+        "23",
+        "06/30/2024 11:00:00 PM",
+        "07/01/2024 6:00:00 AM",
+        "25000",
+        "",
+        "25000",
+        "0",
+        "",
+        "0",
+        "1000",
+        "",
+        "1000",
     ]
     row_b = [
-        "CISO", "06/30/2024", "23", "06/30/2024 11:00:00 PM", "07/01/2024 6:00:00 AM",
-        "26000", "", "26000", "0", "", "0", "1000", "", "1000",
+        "CISO",
+        "06/30/2024",
+        "23",
+        "06/30/2024 11:00:00 PM",
+        "07/01/2024 6:00:00 AM",
+        "26000",
+        "",
+        "26000",
+        "0",
+        "",
+        "0",
+        "1000",
+        "",
+        "1000",
     ]
     f1 = _write_csv(tmp_path / "f1.csv", LEGACY_HEADER, [row_a])
     f2 = _write_csv(tmp_path / "f2.csv", LEGACY_HEADER, [row_a])
@@ -240,8 +366,7 @@ def test_duplicate_handling_and_write_outputs(tmp_path: Path) -> None:
 
 def test_download_retry_and_offline_cache(tmp_path: Path) -> None:
     payload = (
-        ",".join(LEGACY_HEADER)
-        + "\nCISO,01/01/2021,1,01/01/2021 1:00:00 AM,01/01/2021 9:00:00 AM,"
+        ",".join(LEGACY_HEADER) + "\nCISO,01/01/2021,1,01/01/2021 1:00:00 AM,01/01/2021 9:00:00 AM,"
         "21000,,21000,-40,,-40,1200,,1200\n"
     ).encode("utf-8")
 
@@ -274,11 +399,25 @@ def test_download_retry_and_offline_cache(tmp_path: Path) -> None:
     assert attempts["count"] == 2
 
     # Second call uses cache without hitting network
-    entries = [{"filename": dest.name, "url": "https://example.test/file.csv", "year": 2021, "half": "Jan_Jun"}]
+    entries = [
+        {
+            "filename": dest.name,
+            "url": "https://example.test/file.csv",
+            "year": 2021,
+            "half": "Jan_Jun",
+        }
+    ]
     resolved = ingest.ensure_raw_files(tmp_path / "raw", entries, offline=True)
     assert resolved[0]["cache_hit"] is True
 
     # Offline fails clearly when file is missing
-    missing_entries = [{"filename": "missing.csv", "url": "https://example.test/m.csv", "year": 2021, "half": "Jul_Dec"}]
+    missing_entries = [
+        {
+            "filename": "missing.csv",
+            "url": "https://example.test/m.csv",
+            "year": 2021,
+            "half": "Jul_Dec",
+        }
+    ]
     with pytest.raises(FileNotFoundError, match="Offline mode"):
         ingest.ensure_raw_files(tmp_path / "raw", missing_entries, offline=True)
