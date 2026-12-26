@@ -146,7 +146,7 @@ export const product: Profile = {
         label: "Mean absolute error",
         value: gw(s.mae),
         note: delta(s.mae, s.baseline_mae),
-        good: s.mae < s.baseline_mae,
+        good: s.mae === s.baseline_mae ? undefined : s.mae < s.baseline_mae,
       },
       {
         label: "Interval coverage",
