@@ -65,3 +65,5 @@ OpenCode supplied independent checks for the EIA extract. They verify UTC orderi
 Copilot supplied the uv project, CI and independent replay checks. The integration suite recomputes three-hour rises, the weekly comparator, scenario gaps and aggregate scores from the two CSVs. Use `uv sync --locked --python 3.11` then `uv run --locked pytest`. The integration pass added the test client's HTTP dependency and grouped the verification by day so the full historical extract is scanned once.
 
 ### Interface and verification
+
+The uncertainty analysis reads the existing backtest with `uv run --locked python -m afterlight.uncertainty`. For each split it reports season-level coverage and resamples contiguous groups of 7 or 28 scored rows. See docs/uncertainty.md for the 5th and 95th percentiles of the paired difference in absolute error, along with gaps in the calendar.
