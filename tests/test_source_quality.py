@@ -52,7 +52,7 @@ def test_utc_unique_sorted_and_matches_source_bounds():
 
 def test_every_row_is_pacific_local_end_hour():
     for date, hour, utc in RAW[["date", "hour", "utc"]].itertuples(index=False):
-        local = datetime.fromisoformat(utc.replace("Z", "+00:00")).astimezone(PACIFIC)
+        local = datetime.fromisoformat(utc).astimezone(PACIFIC)
         assert local.strftime("%Y-%m-%d") == date, utc
         assert local.hour == int(hour), utc
 

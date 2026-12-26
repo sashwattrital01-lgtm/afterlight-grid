@@ -34,6 +34,13 @@ Use Python 3.11, uv, numpy, pandas, scikit-learn, fastapi, uvicorn, httpx, tzdat
 
 ### Model
 
+- Files: afterlight/model.py, tests/test_model.py. From the repository root, run `uv run --locked python -m pytest tests/test_model.py`, then `uv run --locked python -m afterlight.model`.
+- Input: data/hourly.csv (Pacific hour-ending date, hour, net_mw). All nine hours 14–22 must be observed; start_hour and end_hour describe the earliest window attaining the maximum signed three-hour rise.
+- Forecast: three fixed quantile regressors fit through 2023-12-25 inclusive, with no validation or test refit. Features use day of year, weekday, required D−7 ramp, and median, median absolute deviation and count over observed D−7/14/21/28 ramps. Sort each date’s quantiles before scoring.
+- data/backtest.csv: date,split,actual_mw,p10_mw,p50_mw,p90_mw,baseline_mw,start_hour,end_hour. Dates are ascending ISO dates; validation=2024, test=2025.
+- data/metrics.json: fit_through and splits.{train,validation,test}. Every split reports calendar_days, n and mutually exclusive exclusions (fit embargo first, incomplete target second, missing D−7 third). Validation and test also report paired MAEs, pinball loss per quantile, mean interval width, inclusive coverage fraction and strict upper misses.
+- Limitations: EIA extracts can include later revisions. Coverage is retrospective and conditional on scorable days; the nominal 80% interval carries no coverage guarantee.
+
 ### Service
 
 ### Analysis
