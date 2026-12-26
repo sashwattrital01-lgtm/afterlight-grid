@@ -1,0 +1,53 @@
+.trace {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.trace .legend {
+  margin: 5px 0;
+}
+.chartWait {
+  display: grid;
+  place-items: center;
+  min-height: 235px;
+  color: var(--muted);
+}
+.segments {
+  display: flex;
+  gap: 1px;
+  margin: 16px 0 8px;
+  background: var(--grid);
+  border-radius: 5px;
+  overflow: hidden;
+  height: 35px;
+}
+.segments i {
+  flex: 1;
+  background: var(--grid);
+}
+.segments .above {
+  background: var(--accent);
+}
+.mini,
+.missing {
+  font-size: 12px;
+  color: var(--muted);
+}
+.missing {
+  margin-bottom: 12px;
+}
+.scenario .summary {
+  font-size: 13px;
+}
+.trace .legend span:last-child i {
+  background: var(--tint) !important;
+  outline: 1px dashed var(--accent);
+}
+.detail .marks {
+  margin-top: 2px;
+}
+.segments {
+  gap: 0;
+}
+.app {
+  background: radial-gradient(ellipse at 10% 2%, #ffb34706, transparent 40%);
+}

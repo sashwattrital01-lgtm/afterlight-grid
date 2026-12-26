@@ -67,3 +67,7 @@ Copilot supplied the uv project, CI and independent replay checks. The integrati
 ### Interface and verification
 
 The uncertainty analysis reads the existing backtest with `uv run --locked python -m afterlight.uncertainty`. For each split it reports season-level coverage and resamples contiguous groups of 7 or 28 scored rows. See docs/uncertainty.md for the 5th and 95th percentiles of the paired difference in absolute error, along with gaps in the calendar.
+
+## Web application
+
+The lead implemented the React and TypeScript client in `web/src`. The scenario controls query the service with the selected assumptions. The record explorer, case view, charts and exports share a single response. `serve.py` mounts compiled assets after the API routes. Run `npm --prefix web run build` and `npm --prefix web test` to exercise the production bundle.
